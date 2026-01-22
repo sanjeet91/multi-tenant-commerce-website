@@ -1,16 +1,18 @@
--- H2 Database Initialization Script
--- Adapted from fenix_test_db.sql for H2 database
-
--- Drop tables in dependency order
+-- =========================================
+-- DROP TABLES IN DEPENDENCY ORDER
+-- =========================================
 DROP TABLE IF EXISTS tracking_events;
 DROP TABLE IF EXISTS tracking;
 DROP TABLE IF EXISTS fulfillments;
-DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS store;
 DROP TABLE IF EXISTS tenant;
 
--- Create tenant table (if not exists)
+-- =========================================
+-- CREATE TABLES
+-- =========================================
+
+-- Tenant table
 CREATE TABLE IF NOT EXISTS tenant (
   tenant_id UUID NOT NULL,
   tenant_name VARCHAR(255) NOT NULL,
@@ -21,7 +23,7 @@ CREATE TABLE IF NOT EXISTS tenant (
   CONSTRAINT uk_tenant_name UNIQUE (tenant_name)
 );
 
--- Create store table (if not exists)
+-- Store table
 CREATE TABLE IF NOT EXISTS store (
   store_id UUID NOT NULL,
   tenant_id UUID NOT NULL,
@@ -39,7 +41,7 @@ CREATE TABLE IF NOT EXISTS store (
   CONSTRAINT fk_store_tenant FOREIGN KEY (tenant_id) REFERENCES tenant(tenant_id)
 );
 
--- Create orders table (if not exists)
+-- Orders table
 CREATE TABLE IF NOT EXISTS orders (
   order_id UUID NOT NULL,
   tenant_id UUID NOT NULL,
@@ -62,7 +64,7 @@ CREATE TABLE IF NOT EXISTS orders (
   CONSTRAINT fk_orders_store FOREIGN KEY (store_id) REFERENCES store(store_id)
 );
 
--- Create fulfillments table (if not exists)
+-- Fulfillments table
 CREATE TABLE IF NOT EXISTS fulfillments (
   fulfillment_id UUID NOT NULL,
   tenant_id UUID NOT NULL,
@@ -83,7 +85,7 @@ CREATE TABLE IF NOT EXISTS fulfillments (
   CONSTRAINT fk_fulfillments_order FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
 );
 
--- Create tracking table (if not exists)
+-- Tracking table
 CREATE TABLE IF NOT EXISTS tracking (
   tracking_id UUID NOT NULL,
   tenant_id UUID NOT NULL,
@@ -102,3 +104,26 @@ CREATE TABLE IF NOT EXISTS tracking (
   CONSTRAINT fk_tracking_fulfillment FOREIGN KEY (fulfillment_id) REFERENCES fulfillments(fulfillment_id) ON DELETE CASCADE
 );
 
+-- =========================================
+-- INSERT SAMPLE DATA (in dependency order)
+-- =========================================
+
+-- 1️⃣ Tenant
+INSERT INTO tenant (tenant_id, tenant_name, status)
+VALUES ('11111111-1111-1111-1111-111111111111', 'TenantOne', 'ACTIVE');
+
+-- 2️⃣ Store
+INSERT INTO store (store_id, tenant_id, store_code, store_name, platform)
+VALUES ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'STORE1', 'Store One', 'OTHER');
+
+-- 3️⃣ Orders
+INSERT INTO orders (order_id, tenant_id, store_id, external_order_id, order_total_amount, currency, customer_email)
+VALUES ('33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', 'ORD123', 100.00, 'USD', 'customer@example.com');
+
+-- 4️⃣ Fulfillments
+INSERT INTO fulfillments (fulfillment_id, tenant_id, order_id, external_fulfillment_id, fulfillment_status, carrier)
+VALUES ('44444444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'FUL123', 'SHIPPED', 'DHL');
+
+-- 5️⃣ Tracking
+INSERT INTO tracking (tracking_id, tenant_id, fulfillment_id, tracking_number, tracking_url, carrier, tracking_status, is_primary)
+VALUES ('55555555-5555-5555-5555-555555555555', '11111111-1111-1111-1111-111111111111', '44444444-4444-4444-4444-444444444444', 'TRK123', 'http://tracking.example.com/TRK123', 'DHL', 'IN_TRANSIT', TRUE);
